@@ -11,6 +11,7 @@
 #ifndef PLUGINPROCESSOR_H_INCLUDED
 #define PLUGINPROCESSOR_H_INCLUDED
 
+#include <bitset>
 #include "SequenceData.h"
 #include "StochaEngine.h"
 class EditorState;
@@ -211,6 +212,7 @@ class SeqAudioProcessor  : public AudioProcessor, public SeqProcessorNotifierHel
        int8_t mValue;       // one of SEQMIDI_VALUE_PLAYBACK_*** or 0 if inactive
     };
     MiniMidiMapItem *mMiniMidiMap[128]; // can't have more than start/stop/toggle
+    std::bitset<16 * 128> mPassedNotes; // incoming notes that were passed on and not released yet
     void resetMiniMidiMap();
     void rebuildMiniMidiMap();
     void handleMiniMidiMap(int type, int8_t number, int8_t chan, int8_t val);

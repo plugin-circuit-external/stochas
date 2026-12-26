@@ -414,6 +414,14 @@ void SeqAudioProcessor::handleIncomingMidi(bool currentlyPlaying,
          } // if playing
          
 
+         // a key that was passed on needs its note off, whatever has changed until then
+         if (midiType == SEQ_MIDI_NOTEON || midiType == SEQ_MIDI_NOTEOFF) {
+            auto passed = mPassedNotes[(size_t)((midiChan - 1) * 128 + midiNumber)];
+            if (midiType == SEQ_MIDI_NOTEOFF && passed)
+               remove = false;
+            passed = midiType == SEQ_MIDI_NOTEON && (!remove || passed);
+         }
+
          // add the event to our output buffer
          if (!remove) {
             processedMidi.addEvent(msg, position);
@@ -894,8 +902,15 @@ void SeqAudioProcessor::processBlock(AudioSampleBuffer& buffer, MidiBuffer& midi
       // ppq pos is in beats
       if ((posinfo.ppqPosition*s)+ buffer.getNumSamples() >=0)      
          posinfo.ppqPosition = 0;
-      else
+      else if (posinfo.isPlaying || !mPlaying) { // but if we have to stop, our notes have to end
+         // all of it is passed on
+         for (const MidiMessageMetadata it : midiMessages) {
+            const MidiMessage msg = it.getMessage();
+            if (msg.isNoteOnOrOff())
+               mPassedNotes[(size_t)((msg.getChannel() - 1) * 128 + msg.getNoteNumber())] = msg.isNoteOn();
+         }
          return;
+      }
    }
    // END BITWIG FIX
 

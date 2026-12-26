@@ -19,6 +19,8 @@ are the saved states. No note hangs.
 - Files (notes, patch, groove) are picked and downloaded by the browser.
 - While the host stops the audio, the module does what the editor asks for without it, such as switching the recording on.
 - Values out of range in a state or a file are limited. A MIDI file with a time base below 4 is refused, it divided by zero.
+- A key that was passed on gets its note off, also if it is released while Stochas filters incoming notes: below beat 0 everything is passed on.
+  If the host stops below beat 0, the sounding notes end. In the original these notes hang.
 - Three small icons are drawn anew, because the source of the original's isn't known.
 - The font is DejaVu Sans, the original takes the system's.
 
@@ -31,4 +33,5 @@ are the saved states. No note hangs.
 - Edits made before the host first starts the plugin are replaced by the plugin's state.
 - A note whose play button is held ends about a second after the page is closed.
 - As in the original: two or more chain sources of one cell swap their order with every saved state, which changes nothing in the playing.
+- As in the original, nothing plays if the host processes single samples (blocks of 1).
 - Not tested: in a DAW and in openDAW.
