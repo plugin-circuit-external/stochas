@@ -272,7 +272,7 @@ void SeqPersist::retrievePattern(XmlElement * e, SequenceLayer * lay)
                   int cellidx = cell->getIntAttribute("idx");
                   if (cellidx >= 0 && cellidx < SEQ_MAX_STEPS) {
                      lay->setProb(rowidx, cellidx, (int8_t)cell->getIntAttribute("prob", SEQ_PROB_OFF), pat);
-                     lay->setVel(rowidx, cellidx, (int8_t)cell->getIntAttribute("velo"), pat);
+                     lay->setVel(rowidx, cellidx, (int8_t)limit(cell->getIntAttribute("velo"), 0, 127), pat);
                      lay->setLength(rowidx, cellidx, (int8_t)cell->getIntAttribute("len"), pat);
                      lay->setOffset(rowidx, cellidx, (int8_t)cell->getIntAttribute("offs"), pat);
 
@@ -466,7 +466,7 @@ bool SeqPersist::retrieve(SequenceData * targetData, const XmlElement * sourceDa
                   SeqMidiMapItem *mm = targetData->getMappingItem(idx);
                   mm->mAction = (int8_t)m->getIntAttribute("act");
                   mm->mChannel = (int8_t)m->getIntAttribute("chn");
-                  mm->mNote = (int8_t)limit(m->getIntAttribute("not"), 0, 127);
+                  mm->mNote = (int8_t)limit(m->getIntAttribute("not"), -128, 127);
                   mm->mTarget = (int8_t)m->getIntAttribute("tgt");
                   mm->mType = (int8_t)m->getIntAttribute("typ");
                   mm->mValue = (int8_t)m->getIntAttribute("val");

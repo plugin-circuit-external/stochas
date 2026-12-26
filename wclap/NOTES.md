@@ -18,6 +18,8 @@ are the saved states. No note hangs.
 - The editor runs in the page with a processor of its own and sends the parts of the pattern that were edited. `wclap/sync.h` describes it.
 - Files (notes, patch, groove) are picked and downloaded by the browser.
 - While the host stops the audio, the module does what the editor asks for without it, such as switching the recording on.
+- The audio thread allocates no memory: the lists of mapped notes and the MIDI buffers are kept.
+- The parameters have the CLAP ids that Stochas's own CLAP gives them.
 - Values out of range in a state or a file are limited. A MIDI file with a time base below 4 is refused, it divided by zero.
 - A key that was passed on gets its note off, also if it is released while Stochas filters incoming notes: below beat 0 everything is passed on.
   If the host stops below beat 0, the sounding notes end. In the original these notes hang.

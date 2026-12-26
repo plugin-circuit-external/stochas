@@ -212,6 +212,8 @@ class SeqAudioProcessor  : public AudioProcessor, public SeqProcessorNotifierHel
        int8_t mValue;       // one of SEQMIDI_VALUE_PLAYBACK_*** or 0 if inactive
     };
     MiniMidiMapItem *mMiniMidiMap[128]; // can't have more than start/stop/toggle
+    MiniMidiMapItem mMiniMidiMapItems[SEQMIDI_MAX_ITEMS]; // they are linked on the audio thread, which must not allocate
+    MidiBuffer mProcessedMidi, mRecordedNotes; // of processBlock, kept to have their memory
     std::bitset<16 * 128> mPassedNotes; // incoming notes that were passed on and not released yet
     void resetMiniMidiMap();
     void rebuildMiniMidiMap();

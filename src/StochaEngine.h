@@ -49,6 +49,8 @@ class StochaEngine {
    // array of items where each item may be a linked list.
    // this is indexed by the incoming value to make for speedy finding.
    MidiMappingItem *mMapping[128];
+   MidiMappingItem mMappingItems[SEQMIDI_MAX_ITEMS]; // they are linked on the audio thread, which must not allocate
+   int mMappingItemCount = 0;
    bool mMappingIsValid;
 
    // for midi mapping, we are either overriding a value or using it's default

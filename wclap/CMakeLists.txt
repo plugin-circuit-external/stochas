@@ -11,7 +11,8 @@ set(CIRCUIT_FORGE "${CMAKE_CURRENT_LIST_DIR}/../../circuit-forge" CACHE PATH "ci
 set(CIRCUIT_FORGE_JUCE_DEFINITIONS
     JucePlugin_Name="Stochas" JucePlugin_Desc="Stochas Randomization Enabled Step Sequencer" JucePlugin_Manufacturer="Surge Synth Team"
     JucePlugin_VersionString="${PROJECT_VERSION}" JucePlugin_IsSynth=1 JucePlugin_WantsMidiInput=1
-    JucePlugin_ProducesMidiOutput=1 JucePlugin_IsMidiEffect=1 JucePlugin_EditorRequiresKeyboardFocus=0)
+    JucePlugin_ProducesMidiOutput=1 JucePlugin_IsMidiEffect=1 JucePlugin_EditorRequiresKeyboardFocus=0
+    JUCE_WEBCLAP_CLAP_JUCE_EXTENSIONS_IDS=1) # the parameters have no ids, stochas.clap makes them this way
 include("${CIRCUIT_FORGE}/cmake/circuit-forge-juce.cmake")
 
 set(ROOT "${CMAKE_CURRENT_LIST_DIR}/..")

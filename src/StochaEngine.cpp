@@ -841,19 +841,20 @@ void StochaEngine::rebuildMappingSchema()
          (mm->mTarget== SEQMIDI_TARGET_ALL || mm->mTarget == (mLayer+1))
          ) {
          if (!mMapping[mm->mNote]) {
-            cur = mMapping[mm->mNote] = new MidiMappingItem();
+            cur = mMapping[mm->mNote] = &mMappingItems[mMappingItemCount++];
          } else {
             cur = mMapping[mm->mNote];
             while (cur->mNext) {
                cur = cur->mNext;
             }
-            cur->mNext = new MidiMappingItem();
+            cur->mNext = &mMappingItems[mMappingItemCount++];
             cur = cur->mNext;
          }
          cur->mChannel = mm->mChannel;
          cur->mAction = mm->mAction;
          cur->mValue = mm->mValue;
          cur->mType = mm->mType;
+         cur->mNext = nullptr;
       }
    }
 
@@ -1280,16 +1281,8 @@ void StochaEngine::resetMappingSchema()
 {
    if (mMappingIsValid) {
       // clear current
-      for (int i = 0; i < 127; i++) {
-         MidiMappingItem *tmp;
-         MidiMappingItem *it = mMapping[i];
-         while (it) {
-            tmp = it;
-            it = it->mNext;
-            delete tmp;
-         }
-         mMapping[i] = nullptr;
-      }
+      memset(mMapping, 0, sizeof(mMapping));
+      mMappingItemCount = 0;
    }
    mMappingIsValid = false;
 }

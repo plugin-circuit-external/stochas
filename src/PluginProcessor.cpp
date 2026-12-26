@@ -166,6 +166,8 @@ void SeqAudioProcessor::prepareToPlay (double , int )
 {
     // Use this method as the place to do any pre-playback
     // initialisation that you need..
+    mProcessedMidi.ensureSize(65536);
+    mRecordedNotes.ensureSize(65536);
     if (wrapperType == wrapperType_Standalone)
         StandaloneSettings::load();
 }
@@ -202,16 +204,7 @@ bool SeqAudioProcessor::isBusesLayoutSupported(const BusesLayout& layouts) const
 
 void SeqAudioProcessor::resetMiniMidiMap()
 {
-   for (int i = 0; i < 127; i++) {
-      MiniMidiMapItem *tmp;
-      MiniMidiMapItem *it = mMiniMidiMap[i];
-      while (it) {
-         tmp = it;
-         it = it->mNext;
-         delete tmp;
-      }
-      mMiniMidiMap[i] = nullptr;
-   }
+   memset(mMiniMidiMap, 0, sizeof(mMiniMidiMap));
 }
 
 // check the midi mapping. if any mapping for playback start/stop or record start/stop, grab it
@@ -222,6 +215,7 @@ void SeqAudioProcessor::rebuildMiniMidiMap()
    SequenceData *sd = mData.getAudSeqData();
    int len = sd->getMappingCount();
    int i;
+   int used = 0;
    MiniMidiMapItem *cur;
 
    // free old
@@ -233,20 +227,21 @@ void SeqAudioProcessor::rebuildMiniMidiMap()
          mm->mChannel != 0 && mm->mNote >= 0) {
 
          if (!mMiniMidiMap[mm->mNote]) {
-            cur = mMiniMidiMap[mm->mNote] = new MiniMidiMapItem();
+            cur = mMiniMidiMap[mm->mNote] = &mMiniMidiMapItems[used++];
          }
          else {
             cur = mMiniMidiMap[mm->mNote];
             while (cur->mNext) {
                cur = cur->mNext;
             }
-            cur->mNext = new MiniMidiMapItem();
+            cur->mNext = &mMiniMidiMapItems[used++];
             cur = cur->mNext;
          }
 
          cur->mChannel = mm->mChannel;
          cur->mValue = mm->mValue; // start/stop/toggle
          cur->mType = mm->mType;
+         cur->mNext = nullptr;
       }
    }   
 }
@@ -346,6 +341,13 @@ void SeqAudioProcessor::handleIncomingMidi(bool currentlyPlaying,
       int passthru = sd->getMidiPassthru();
 
       for (const MidiMessageMetadata it : midiMessages) {
+         if (it.numBytes > 3) { // has no channel, so no mapping either. A MidiMessage would allocate memory for it
+            mNotifier.setMidiEventOccurred(SEQ_MIDI_OTHER, 0, 0, 0);
+            if (passthru != SEQ_MIDI_PASSTHRU_NONE)
+               processedMidi.addEvent(it.data, it.numBytes, it.samplePosition);
+            continue;
+         }
+
          MidiMessage msg = it.getMessage();
          int position = it.samplePosition;
          bool remove = (passthru == SEQ_MIDI_PASSTHRU_NONE);
@@ -441,6 +443,8 @@ SeqAudioProcessor::checkIncomingMidiForStartStop(MidiBuffer &midiMessages)
 
    // scan thru the buffer and react to note on/off
    for (const MidiMessageMetadata it : midiMessages) {
+      if (it.numBytes > 3) // no note and no controller
+         continue;
       MidiMessage msg = it.getMessage();
      
       int8_t midiNumber = 0; // note number or cc number
@@ -863,8 +867,10 @@ void SeqAudioProcessor::sendMidiClockAndTransport(MidiBuffer &out, bool starting
 void SeqAudioProcessor::processBlock(AudioSampleBuffer& buffer, MidiBuffer& midiMessages)
 {
    
-   MidiBuffer processedMidi; // buffer that holds output midi (initially empty)
-   MidiBuffer recordedNotes; // buffer that holds recorded notes (if recording)
+   MidiBuffer &processedMidi = mProcessedMidi; // buffer that holds output midi (initially empty)
+   MidiBuffer &recordedNotes = mRecordedNotes; // buffer that holds recorded notes (if recording)
+   processedMidi.clear();
+   recordedNotes.clear();
    AudioPlayHead *ph = getPlayHead();
    AudioPlayHead::CurrentPositionInfo posinfo;
    bool stoppingPlayback = false;
@@ -905,6 +911,8 @@ void SeqAudioProcessor::processBlock(AudioSampleBuffer& buffer, MidiBuffer& midi
       else if (posinfo.isPlaying || !mPlaying) { // but if we have to stop, our notes have to end
          // all of it is passed on
          for (const MidiMessageMetadata it : midiMessages) {
+            if (it.numBytes > 3) // no note
+               continue;
             const MidiMessage msg = it.getMessage();
             if (msg.isNoteOnOrOff())
                mPassedNotes[(size_t)((msg.getChannel() - 1) * 128 + msg.getNoteNumber())] = msg.isNoteOn();
@@ -1122,7 +1130,8 @@ void SeqAudioProcessor::processBlock(AudioSampleBuffer& buffer, MidiBuffer& midi
    checkforUIIncomingData(processedMidi);
    
    // flip from incoming midi data to outgoing data
-   midiMessages.swapWith(processedMidi);
+   midiMessages.clear(); // not swapped, both keep the memory they have
+   midiMessages.addEvents(processedMidi, 0, -1, 0);
 
 
    // notify the UI of updates that need to be reflected
