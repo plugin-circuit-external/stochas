@@ -23,6 +23,9 @@ are the saved states. No note hangs.
 - Values out of range in a state or a file are limited. A MIDI file with a time base below 4 is refused, it divided by zero.
 - A key that was passed on gets its note off, also if it is released while Stochas filters incoming notes: below beat 0 everything is passed on.
   If the host stops below beat 0, the sounding notes end. In the original these notes hang.
+- A note off never comes before its own note on. In the original it can when the same note starts again while the first is still waiting
+  (humanised or very short notes), and that note hangs.
+- A state with more MIDI mappings than Stochas has room for keeps the first 100.
 - Three small icons are drawn anew, because the source of the original's isn't known.
 - The font is DejaVu Sans, the original takes the system's.
 

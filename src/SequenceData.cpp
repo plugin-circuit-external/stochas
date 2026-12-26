@@ -322,7 +322,7 @@ SequenceData::clearMapping()
 void
 SequenceData::setMappingCount(int count) 
 {
-   jassert(count >= 0 && count < SEQMIDI_MAX_ITEMS);
+   jassert(count >= 0 && count <= SEQMIDI_MAX_ITEMS);
    mMidiMapCount = count;
 
 }

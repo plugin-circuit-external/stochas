@@ -91,6 +91,7 @@ class StochaEngine {
       int8_t mVelo;          // note velocity. If 0, it's a note off
       int8_t mChan;          // value from 1 to 16
       StochaEvent *mCorrespondingNoteOff; // if this is a note on event, this will point at it's note off
+      StochaEvent *mPendingNoteOn; // if this is a note off event, its note on, until that has been sent
       StochaEvent() { clear(); }
       void clear() {
          mNumSamples = -1;
@@ -98,6 +99,7 @@ class StochaEngine {
          mVelo = -1;
          mChan = -1;
          mCorrespondingNoteOff = nullptr;
+         mPendingNoteOn = nullptr;
       }
       
    };

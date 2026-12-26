@@ -45,6 +45,14 @@ bool StochaEngine::addMidiEvent(int startSamples, int8_t note, int8_t velo, int8
             cur->mNumSamples = startSamples + numSamples;
             return true; // nothing further to do
          }
+         else if (cur->mPendingNoteOn && cur->mPendingNoteOn->mNumSamples >= startSamples) {
+            // that note would start with ours or later, so nothing is left of it. Its note on must not come without a note off
+            cur->mPendingNoteOn->clear();
+            cur->clear();
+            mNumActiveNoteOnEvents--;
+            mNumActiveNoteOffEvents--;
+            break;
+         }
          else { // truncate that note
             cur->mNumSamples = startSamples ? startSamples - 1 : 0;
             break; // continue to add our new note
@@ -86,6 +94,7 @@ bool StochaEngine::addMidiEvent(int startSamples, int8_t note, int8_t velo, int8
       b->mNote = note;
       b->mVelo = 0;      
       b->mChan = chan;
+      b->mPendingNoteOn = a;
    } else {
       a->mCorrespondingNoteOff = nullptr;      
    }
@@ -972,11 +981,11 @@ StochaEngine::quiesceMidi(bool moveNoteOffs)
    for (i = 0; i < SEQ_MAX_MIDI_EVENTS; i++) {
       cur = &mEvents[i];
       if (cur->mNumSamples != -1) { // is in use?
-         if (cur->mVelo > 0) { // is note on? delete all note on events that exist
-            // we will really have a note off unless you are an idiot
-            jassert(cur->mCorrespondingNoteOff != nullptr);
-            cur->mCorrespondingNoteOff->clear(); // remove it's corresponding note off event
-            mNumActiveNoteOffEvents--;
+         if (cur->mVelo != 0) { // is note on? delete all note on events that exist
+            if (cur->mCorrespondingNoteOff) { // it hasn't been sent
+               cur->mCorrespondingNoteOff->clear(); // remove it's corresponding note off event
+               mNumActiveNoteOffEvents--;
+            }
             cur->clear(); // and remove itself
          }
       }
@@ -1187,7 +1196,13 @@ StochaEngine::getMidiEvent(int numSamplesInBlock, int * pos, int8_t * note, int8
       for (int i = 0; i < SEQ_MAX_MIDI_EVENTS; i++) {
          cur = &mEvents[i];
          if (cur->mVelo == 0 && cur->mNumSamples != -1) { // it's occupied
+            // not before its own note on, which may wait for the next block (see below) or be at the same position
+            StochaEvent *on = cur->mPendingNoteOn;
+            if (on && (on->mNumSamples >= cur->mNumSamples || on->mNumSamples >= numSamplesInBlock-1))
+               continue;
             if (cur->mNumSamples < numSamplesInBlock) { // it needs to be sent out with this block
+               if (on)
+                  on->mCorrespondingNoteOff = nullptr;
                *pos = cur->mNumSamples;
                *note = cur->mNote;
                *velo = cur->mVelo;
@@ -1204,7 +1219,7 @@ StochaEngine::getMidiEvent(int numSamplesInBlock, int * pos, int8_t * note, int8
    if (mNumActiveNoteOnEvents) {
       for (int i = 0; i < SEQ_MAX_MIDI_EVENTS; i++) {
          cur = &mEvents[i];
-         if (cur->mNumSamples != -1) { // it's occupied
+         if (cur->mVelo != 0 && cur->mNumSamples != -1) { // it's occupied
              // regarding the -1 here: this is to try to resolve the issue of looped playback
              // when it loops back around and we get an extra note. I'm guessing that its because we
              // are putting out a note in a block prior to where it actually should be put out.
@@ -1217,6 +1232,10 @@ StochaEngine::getMidiEvent(int numSamplesInBlock, int * pos, int8_t * note, int8
                *note = cur->mNote;
                *velo = cur->mVelo;
                *chan = cur->mChan;
+               if (StochaEvent *off = cur->mCorrespondingNoteOff) {
+                  off->mPendingNoteOn = nullptr;
+                  off->mNumSamples = jmax(off->mNumSamples, cur->mNumSamples);
+               }
                cur->clear(); // make the slot available 
                mNumActiveNoteOnEvents--;
                goto end;

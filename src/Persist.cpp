@@ -492,7 +492,7 @@ bool SeqPersist::retrieve(SequenceData * targetData, const XmlElement * sourceDa
                }
             }
          }
-         targetData->setMappingCount(mapcount);
+         targetData->setMappingCount(jmin(mapcount, SEQMIDI_MAX_ITEMS)); // an index may be there more than once
       } // end midimap
 
       else if (e->hasTagName("layer")) {
