@@ -89,7 +89,7 @@ StepCpt::paint(Graphics &g)
 
       r.reduce(1, 1);
       // see how much space we have
-      float tw = g.getCurrentFont().getStringWidthFloat(txt);
+      float tw = GlyphArrangement::getStringWidth(g.getCurrentFont(), txt);
       if (tw <= r.toFloat().getWidth()) {
          // draw text if it fits
          g.setColour(c.contrasting(.5));

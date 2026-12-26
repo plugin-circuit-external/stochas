@@ -709,7 +709,7 @@ void StochaEngine::performMidiMapAction(int action, int value)
             mOverridePattern.override(mOverridePattern.mValue - 1);
       }
       else { // 1 based pattern number incoming
-         mOverridePattern.override(value-1);
+         mOverridePattern.override(jlimit(0, SEQ_MAX_PATTERNS - 1, value-1));
       }
       break;
    case SEQMIDI_ACTION_MUTE:
@@ -746,7 +746,7 @@ void StochaEngine::performMidiMapAction(int action, int value)
             mOverrideSpeed.override(cs / 2);
       }
       else // set to actual incoming value
-         mOverrideSpeed.override(value);
+         mOverrideSpeed.override(jlimit(SEQ_MIN_CLOCK_DIV, SEQ_MAX_CLOCK_DIV, value));
       break;
    }
    case SEQMIDI_ACTION_PBIAS: {      
@@ -785,7 +785,7 @@ void StochaEngine::performMidiMapAction(int action, int value)
    }
    case SEQMIDI_ACTION_STEPS:
       // set number of steps.  
-      mOverrideNumSteps.override(value);
+      mOverrideNumSteps.override(jlimit(SEQ_MIN_STEPS, SEQ_MAX_STEPS, value));
       break;
    case SEQMIDI_ACTION_RESET: {
       // reset one of the items

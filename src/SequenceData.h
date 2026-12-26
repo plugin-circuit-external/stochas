@@ -594,6 +594,9 @@ public:
    // this copies undo buffer to ui side and implicitly does a swap
    void undo();
 
+   // called from UI thread. what undo would bring back
+   SequenceData *getUndoSeqData() { return &mUndoBuffer; }
+
    void setChangeNotify(ChangeCallback cb, void *cbhandle);
 
    // called from audio thread to get the data it needs.

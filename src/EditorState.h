@@ -22,6 +22,7 @@ This will also return needed colors for various things (in case we want to allow
 
 
 class EditorState {
+   friend struct SeqEditorSettings; // copies all of them to another instance (see wclap/sync.h)
 public:
    EditorState();
    ~EditorState();

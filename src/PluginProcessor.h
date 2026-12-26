@@ -295,6 +295,10 @@ public:
    double mStandaloneStartTime; 
 
 
+   // does what the UI has asked for (record, play, new mapping) if the host doesn't call processBlock.
+   // hold the callback lock, as this is normally done by the audio thread
+   void handleUIWhileStopped();
+
    // Inherited via SeqProcessorNotifierHelper
    virtual bool getStepPlayedState(int layer, int position, int notenum) override;
 

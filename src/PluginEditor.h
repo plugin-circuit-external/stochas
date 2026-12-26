@@ -114,6 +114,9 @@ class SeqAudioProcessorEditor  : public AudioProcessorEditor,
    SeqInfoDialog mInfoDialog;
    SeqTransportDialog mTransportDialog;
    SeqFileDialog mFileChooser;
+#if STOCHAS_WEBCLAP
+   std::unique_ptr<FileChooser> mPageFileChooser;
+#endif
 
    int mMidiLightCountDown;
    int mTimeDivider;

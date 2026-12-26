@@ -11,6 +11,12 @@
 #include "Persist.h"
 #include "Constants.h"
 
+// a damaged file or project must not lead to a division by zero or outside of an array
+static int limit(int64 val, int lo, int hi)
+{
+   return (int)jlimit((int64)lo, (int64)hi, val);
+}
+
 XmlElement * SeqPersist::addKeyVal(const char *name, const String & value)
 {
    XmlElement *ret = new XmlElement(name);
@@ -136,15 +142,15 @@ void SeqPersist::retrieveLayer(XmlElement * e, SequenceLayer * lay)
    for (auto* ch : e->getChildIterator()) {
       if (ch->hasTagName("humlen")) {
          if (getKeyVal(ch, &ival))
-            lay->setHumanLength((int)ival);
+            lay->setHumanLength(limit(ival, 0, SEQ_MAX_HUMAN_LENGTH));
       }
       else if (ch->hasTagName("humvel")) {
          if (getKeyVal(ch, &ival))
-            lay->setHumanVelocity((int)ival);
+            lay->setHumanVelocity(limit(ival, 0, SEQ_MAX_HUMAN_VELOCITY));
       }
       else if (ch->hasTagName("humpos")) {
          if (getKeyVal(ch, &ival))
-            lay->setHumanPosition((int)ival);
+            lay->setHumanPosition(limit(ival, 0, SEQ_MAX_HUMAN_POSITION));
       }
       else if (ch->hasTagName("combine")) {
          if (getKeyVal(ch, &ival))
@@ -156,19 +162,19 @@ void SeqPersist::retrieveLayer(XmlElement * e, SequenceLayer * lay)
       }
       else if (ch->hasTagName("stppm")) {
          if (getKeyVal(ch, &ival))
-            lay->setStepsPerMeasure((int)ival);
+            lay->setStepsPerMeasure(limit(ival, SEQ_MIN_STEPS, SEQ_DEFAULT_NUM_STEPS));
       }
       else if (ch->hasTagName("dcycle")) {
          if (getKeyVal(ch, &ival))
-            lay->setDutyCycle((int)ival);
+            lay->setDutyCycle(limit(ival, SEQ_DUTY_MIN, SEQ_DUTY_MAX));
       }
       else if (ch->hasTagName("mchan")) {
          if (getKeyVal(ch, &ival))
-            lay->setMidiChannel((int8_t)ival);
+            lay->setMidiChannel((int8_t)limit(ival, 1, 16));
       }
       else if (ch->hasTagName("clkdiv")) {
          if (getKeyVal(ch, &ival))
-            lay->setClockDivider((int)ival);
+            lay->setClockDivider(limit(ival, SEQ_MIN_CLOCK_DIV, SEQ_MAX_CLOCK_DIV));
       }
       else if (ch->hasTagName("notecust")) {
          if (getKeyVal(ch, &ival))
@@ -176,11 +182,11 @@ void SeqPersist::retrieveLayer(XmlElement * e, SequenceLayer * lay)
       }
       else if (ch->hasTagName("bias")) {
          if (getKeyVal(ch, &ival))
-            lay->setPolyBias((int)ival);
+            lay->setPolyBias(limit(ival, SEQ_POLY_BIAS_MIN, SEQ_POLY_BIAS_MAX));
       }
       else if (ch->hasTagName("maxpoly")) {
          if (getKeyVal(ch, &ival))
-            lay->setMaxPoly((int)ival);
+            lay->setMaxPoly(limit(ival, 1, SEQ_MAX_ROWS));
       }
       else if (ch->hasTagName("mono")) {
          if (getKeyVal(ch, &ival))
@@ -188,11 +194,11 @@ void SeqPersist::retrieveLayer(XmlElement * e, SequenceLayer * lay)
       }
       else if (ch->hasTagName("numsteps")) {
          if (getKeyVal(ch, &ival))
-            lay->setNumSteps((int)ival);
+            lay->setNumSteps(limit(ival, SEQ_MIN_STEPS, SEQ_MAX_STEPS));
       }
       else if (ch->hasTagName("numrows")) {
          if (getKeyVal(ch, &ival))
-            lay->setMaxRows((int)ival);
+            lay->setMaxRows(limit(ival, SEQ_MIN_ROWS, SEQ_MAX_ROWS));
       }
       else if (ch->hasTagName("notes")) {
          for (auto* note : ch->getChildWithTagNameIterator("n")) {
@@ -223,7 +229,7 @@ void SeqPersist::retrieveLayer(XmlElement * e, SequenceLayer * lay)
       }
       else if (ch->hasTagName("curpat")) {
         if (getKeyVal(ch, &ival))
-          lay->setCurrentPattern(ival);
+          lay->setCurrentPattern(limit(ival, 0, SEQ_MAX_PATTERNS-1));
       }
    }
 }
@@ -275,7 +281,8 @@ void SeqPersist::retrievePattern(XmlElement * e, SequenceLayer * lay)
                         int srcStep=cs->getIntAttribute("col");
                         bool negtgt=(cs->getIntAttribute("neg") == 1);
                         bool negsrc = (cs->getIntAttribute("negsrc") == 1);
-                        lay->addChainSource(rowidx, cellidx, srcRow, srcStep, negtgt,negsrc, pat);
+                        if (srcRow >= 0 && srcRow < SEQ_MAX_ROWS && srcStep >= 0 && srcStep < SEQ_MAX_STEPS)
+                           lay->addChainSource(rowidx, cellidx, srcRow, srcStep, negtgt,negsrc, pat);
                      }
                   }
                }
@@ -445,7 +452,7 @@ bool SeqPersist::retrieve(SequenceData * targetData, const XmlElement * sourceDa
                idx = g->getIntAttribute("idx");
                val = g->getIntAttribute("val");
                if (idx < SEQ_DEFAULT_NUM_STEPS && idx >= 0)
-                  targetData->setGroove(idx, (int)val);
+                  targetData->setGroove(idx, limit(val, -50, 50));
             }
          }         
       } // end groove
@@ -459,7 +466,7 @@ bool SeqPersist::retrieve(SequenceData * targetData, const XmlElement * sourceDa
                   SeqMidiMapItem *mm = targetData->getMappingItem(idx);
                   mm->mAction = (int8_t)m->getIntAttribute("act");
                   mm->mChannel = (int8_t)m->getIntAttribute("chn");
-                  mm->mNote = (int8_t)m->getIntAttribute("not");
+                  mm->mNote = (int8_t)limit(m->getIntAttribute("not"), 0, 127);
                   mm->mTarget = (int8_t)m->getIntAttribute("tgt");
                   mm->mType = (int8_t)m->getIntAttribute("typ");
                   mm->mValue = (int8_t)m->getIntAttribute("val");
@@ -512,7 +519,7 @@ bool SeqPersist::retrieve(SequenceData * targetData, const XmlElement * sourceDa
       }
       else if (e->hasTagName("swing")) {
          if (getKeyVal(e, &val))
-            targetData->setSwing((int)val);
+            targetData->setSwing(limit(val, SEQ_MIN_SWING, SEQ_MAX_SWING));
 
       }
       else if (e->hasTagName("curpat")) {
@@ -522,7 +529,7 @@ bool SeqPersist::retrieve(SequenceData * targetData, const XmlElement * sourceDa
          if (getKeyVal(e, &val)) {
            for(int i=0;i<SEQ_MAX_LAYERS;i++) {
              auto lyr = targetData->getLayer(i);
-             lyr->setCurrentPattern((int)val);
+             lyr->setCurrentPattern(limit(val, 0, SEQ_MAX_PATTERNS-1));
            }
          }
 
@@ -534,7 +541,7 @@ bool SeqPersist::retrieve(SequenceData * targetData, const XmlElement * sourceDa
       }
       else if (e->hasTagName("autoplay")) {
          if (getKeyVal(e, &val))
-            targetData->setAutoPlayMode((int)val);
+            targetData->setAutoPlayMode(limit(val, SEQ_PLAYMODE_AUTO, SEQ_PLAYMODE_MEASURE));
       }
       else if (e->hasTagName("bpm")) {
          if (getKeyVal(e, &dval))

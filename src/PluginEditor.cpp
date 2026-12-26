@@ -1140,8 +1140,49 @@ void SeqAudioProcessorEditor::fixButtonColors()
 
 void SeqAudioProcessorEditor::showFileChooser(int mode)
 {
+#if STOCHAS_WEBCLAP
+   // only the web page can get at the user's files. a file to save is offered as a download
+   bool save = true;
+   const char *name = "", *filter = "*.*";
+   switch (mode)
+   {
+   case SEQ_FILE_LOAD_NOTES:
+      save = false;
+      // fall through
+   case SEQ_FILE_SAVE_NOTES:
+      name = "stochas notes.stnote";
+      filter = "*.stnote";
+      break;
+   case SEQ_FILE_LOAD_PATCH:
+      save = false;
+      // fall through
+   case SEQ_FILE_SAVE_PATCH:
+      name = "stochas patch.stochas";
+      filter = "*.stochas";
+      break;
+   case SEQ_FILE_LOAD_MIDI:
+      save = false;
+      break;
+   case SEQ_FILE_SAVE_MIDI:
+      name = "stochas groove.mid";
+      break;
+   default:
+      jassertfalse;
+   }
+   mPageFileChooser = std::make_unique<FileChooser>("", File("/").getChildFile(name), filter);
+   mPageFileChooser->launchAsync(FileBrowserComponent::canSelectFiles
+         | (save ? FileBrowserComponent::saveMode : FileBrowserComponent::openMode),
+      [this, mode](const FileChooser &chooser) {
+         if (chooser.getResult() == File())
+            return; // cancelled
+         mFileChooser.mMode = mode;
+         mFileChooser.mFileName = chooser.getResult().getFullPathName();
+         cptValueChange(SEQCTL_FILEDIALOG, 0);
+      });
+#else
    mFileChooser.doSetup(mode);
    mFileChooser.openDialog();
+#endif
 }
 
 void SeqAudioProcessorEditor::respondFileChooser()
@@ -1284,7 +1325,7 @@ void SeqAudioProcessorEditor::loadMidiGroove(const String &filename)
    }
 
    tpqn = file.getTimeFormat();
-   if (tpqn < 0)
+   if (tpqn < 4) // less than one tick per step can't be used either
    {
       setAlertText("MIDI file is wrong time format (must be ticks-per-quarter-note format)");
       return;

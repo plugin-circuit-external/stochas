@@ -9,7 +9,10 @@
  ***************************************************************/
 
 #include "PluginProcessor.h"
+#if !STOCHAS_HEADLESS
 #include "PluginEditor.h"
+#endif
+#include "EditorState.h"
 #include "Persist.h"
 #include "StandaloneSettings.h"
 #include <stdio.h>
@@ -21,7 +24,7 @@ void SeqAudioProcessor::addAutParam(SeqAudioProcessorParameter * p)
 }
 
 SeqAudioProcessor::SeqAudioProcessor()  :
-#ifndef JucePlugin_PreferredChannelConfigurations
+#if !defined(JucePlugin_PreferredChannelConfigurations) && !STOCHAS_WEBCLAP
    AudioProcessor(BusesProperties().withOutput("Output", AudioChannelSet::stereo(),true)),
 #endif
    mPlaying(false), mEditorState(0), mPPQAdjust(0.0f), 
@@ -607,6 +610,14 @@ void SeqAudioProcessor::checkforUIIncomingData(MidiBuffer & processedMidi)
    }
 }
 
+void SeqAudioProcessor::handleUIWhileStopped()
+{
+   MidiBuffer notes; // nobody would hear them
+   checkforUIIncomingData(notes);
+   for (int i = 0; i < SEQ_MAX_LAYERS; i++)
+      mNotifier.setMuteState(i, mStocha[i].getMuteState());
+}
+
 // determine whether manual playback is started
 // based on quantize, etc
 // This will only be called if autoplay is off (manual play is on)
@@ -1123,7 +1134,11 @@ bool SeqAudioProcessor::hasEditor() const
 
 AudioProcessorEditor* SeqAudioProcessor::createEditor()
 {   
+#if STOCHAS_HEADLESS
+    return nullptr;
+#else
     return new SeqAudioProcessorEditor (*this);
+#endif
 }
 
 // not used anymore as we save to xml now
@@ -1182,6 +1197,9 @@ void SeqAudioProcessor::setStateInformation (const void* in , int size)
 
    // tempo in saved state might differ, we need to recalculate some stuff here
    changeStandaloneTempo();
+
+   // the audio thread walks through the mappings that are deleted here
+   const ScopedLock lock(getCallbackLock());
 
    // if we happen to be playing back at the time, we need to have the stocha's
    // rebuild their midi mapping schemas

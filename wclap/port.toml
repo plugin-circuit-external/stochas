@@ -1,0 +1,41 @@
+title = "Stochas"
+# The original's tag "Nightly" is on the same commit
+version = "1.4.0"
+description = "Probabilistic polyrhythmic step sequencer"
+authors = ["Andrew Shakinovsky", "Surge Synth Team"]
+license = "GPL-3.0-or-later"
+homepage = "https://stochas.org"
+check_state = "wclap/check-state.bin"
+# All 55 parameters are for the host only, the editor changes the pattern in the state
+state_only = true
+
+[upstream]
+repository = "https://github.com/surge-synthesizer/stochas"
+commit = "bd4e22cd9a95d2b74b01963732dba6d4f391d912"
+changes = "Built for WebAssembly, with the editor as a separate web module."
+
+[[component]]
+name = "PCG random number generator"
+license = "Apache-2.0"
+url = "https://www.pcg-random.org"
+copyright = ["Copyright 2014 Melissa O'Neill"]
+paths = ["src/pcg_basic.c", "src/pcg_basic.h"]
+notice = ["kit:licenses/Apache-2.0.txt"]
+
+[[component]]
+name = "Stochas logo"
+kind = "artwork"
+license = "GPL-3.0-or-later"
+url = "https://github.com/surge-synthesizer/stochas"
+copyright = ["Copyright 2020 Andrew Shakinovsky, logo design by John Valentine"]
+paths = ["image/logo_no_bg.png", "image/play.png"]
+notice = ["COPYING"]
+
+[[component]]
+name = "Icons drawn for this port"
+kind = "artwork"
+license = "GPL-3.0-or-later"
+url = "https://github.com/plugin-circuit-external/stochas"
+copyright = ["Copyright 2026 the authors of the Stochas WCLAP port"]
+paths = ["wclap/image/cog.png", "wclap/image/exclamation-64.png", "wclap/image/x-mark-4-64.png"]
+notice = ["COPYING"]
